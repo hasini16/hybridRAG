@@ -1,0 +1,59 @@
+# Render Blueprint for GroundTruth RAG
+# Docs: https://render.com/docs/blueprint-spec
+# NOTE: After provisioning Postgres, verify pgvector is enabled:
+#   psql "$DATABASE_URL" -c "CREATE EXTENSION IF NOT EXISTS vector;"
+# Low-RAM Tip (512MB Free Tier): Use EMBEDDING_PROVIDER=gemini and RERANKER_PROVIDER=none.
+
+services:
+  - type: web
+    name: groundtruth-api
+    runtime: docker
+    dockerContext: ./backend
+    dockerfilePath: ./backend/Dockerfile
+    plan: free
+    healthCheckPath: /health/ready
+    preDeployCommand: alembic upgrade head
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: LOG_LEVEL
+        value: INFO
+      - key: DATABASE_URL
+        fromDatabase:
+          name: groundtruth-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: redis
+          name: groundtruth-redis
+          property: connectionString
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false # Set to your Vercel URL, e.g. https://groundtruth-rag.vercel.app
+      - key: LLM_PROVIDER
+        value: gemini
+      - key: GEMINI_API_KEY
+        sync: false # Paste your Google AI Studio API key in Render Dashboard
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      - key: EMBEDDING_PROVIDER
+        value: gemini
+      - key: EMBEDDING_DIM
+        value: "384"
+      - key: RERANKER_ENABLED
+        value: "false"
+      - key: RERANKER_PROVIDER
+        value: none
+
+  - type: redis
+    name: groundtruth-redis
+    plan: free
+    ipAllowList: []
+
+databases:
+  - name: groundtruth-db
+    plan: free
+    databaseName: groundtruth
+    user: groundtruth
+    postgresMajorVersion: "16"

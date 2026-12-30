@@ -1,0 +1,57 @@
+{
+  "title": "GroundTruth RAG Overview",
+  "uid": "groundtruth-rag-overview",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15s",
+  "panels": [
+    {
+      "id": 1,
+      "title": "Queries per Second by Mode",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "targets": [
+        {
+          "expr": "sum by (mode) (rate(groundtruth_queries_total[5m]))",
+          "legendFormat": "{{mode}}"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Cache Hit Ratio",
+      "type": "stat",
+      "gridPos": { "h": 8, "w": 6, "x": 12, "y": 0 },
+      "targets": [
+        {
+          "expr": "sum(rate(groundtruth_cache_events_total{outcome='hit'}[5m])) / clamp_min(sum(rate(groundtruth_cache_events_total[5m])), 0.001)",
+          "legendFormat": "Hit Rate"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Citation Drop Rate",
+      "type": "stat",
+      "gridPos": { "h": 8, "w": 6, "x": 18, "y": 0 },
+      "targets": [
+        {
+          "expr": "sum(rate(groundtruth_citations_total{status='dropped'}[5m])) / clamp_min(sum(rate(groundtruth_citations_total[5m])), 0.001)",
+          "legendFormat": "Dropped"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "P95 Stage Latency (ms)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 8 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, stage) (rate(groundtruth_stage_duration_ms_bucket[5m])))",
+          "legendFormat": "{{stage}}"
+        }
+      ]
+    }
+  ]
+}

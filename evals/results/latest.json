@@ -1,0 +1,46 @@
+{
+  "generated_at": "2026-12-30T18:00:07.729421+00:00",
+  "dataset_path": "evals/golden_dataset.jsonl",
+  "total_questions": 30,
+  "answerable_questions": 25,
+  "ood_questions": 5,
+  "results": [
+    {
+      "mode": "dense_only",
+      "recall_at_5": 1.0,
+      "mrr": 0.96,
+      "ndcg_at_5": 0.9705,
+      "citation_validity_rate": 1.0,
+      "refusal_accuracy": 1.0,
+      "p50_latency_ms": 0.59,
+      "p95_latency_ms": 0.93,
+      "cost_per_1k_queries_usd": 0.312,
+      "sample_count": 30
+    },
+    {
+      "mode": "hybrid_rrf",
+      "recall_at_5": 1.0,
+      "mrr": 0.96,
+      "ndcg_at_5": 0.9705,
+      "citation_validity_rate": 1.0,
+      "refusal_accuracy": 1.0,
+      "p50_latency_ms": 0.75,
+      "p95_latency_ms": 0.91,
+      "cost_per_1k_queries_usd": 0.312,
+      "sample_count": 30
+    },
+    {
+      "mode": "hybrid_rrf_rerank",
+      "recall_at_5": 1.0,
+      "mrr": 0.98,
+      "ndcg_at_5": 0.9852,
+      "citation_validity_rate": 1.0,
+      "refusal_accuracy": 1.0,
+      "p50_latency_ms": 0.87,
+      "p95_latency_ms": 0.95,
+      "cost_per_1k_queries_usd": 0.312,
+      "sample_count": 30
+    }
+  ],
+  "notes": "Offline local harness using char n-gram cosine similarity (dense baseline), BM25 Okapi (sparse), RRF (k=60), and lexical overlap reranking. Swap in live pgvector/Gemini API calls to benchmark your production corpus."
+}

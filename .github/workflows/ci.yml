@@ -1,0 +1,82 @@
+name: GroundTruth RAG CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgrespassword
+          POSTGRES_DB: groundtruth_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s
+          --health-timeout=3s
+          --health-retries=10
+
+    env:
+      ENVIRONMENT: test
+      DATABASE_URL: postgresql+asyncpg://postgres:postgrespassword@localhost:5432/groundtruth_test
+      REDIS_URL: redis://localhost:6379/0
+      JWT_SECRET_KEY: ci-test-secret-key-with-sufficient-entropy-123456
+      EMBEDDING_PROVIDER: mock
+      LLM_PROVIDER: mock
+      RERANKER_ENABLED: "false"
+      RERANKER_PROVIDER: none
+
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install backend dependencies
+        run: pip install ".[dev]"
+      - name: Ruff lint
+        run: ruff check app tests
+      - name: Mypy type check
+        run: mypy app
+      - name: Run Alembic migrations
+        run: alembic upgrade head
+      - name: Run Pytest suite
+        run: pytest -v --cov=app
+      - name: Run offline A/B eval check
+        working-directory: .
+        run: python -m evals.run_ab_eval
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install dependencies
+        run: npm ci || npm install
+      - name: TypeScript & Vite build
+        run: npm run build
